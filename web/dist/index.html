@@ -10,10 +10,9 @@
 <body>
 <header id="uvod">
 <nav aria-label="Obsah"><a href="#uvod">Úvod</a><a href="#problematika">Problematika</a><a href="#topologie">Topologie</a><a href="#nasazeni">Konfigurace</a><a href="#ukazka">Ukázka</a><a href="#vysledky">Zhodnocení</a><a href="#zaver">Závěr</a></nav>
-<p class="eyebrow">MKZO2 · Asterisk 22 LTS</p>
 <h1>Secure SIP Trunk between Asterisk PBXs using TLS and SRTP</h1>
 <p>Jan Luzar a Pavel Mynář</p>
-<p class="intro">Dvě ústředny Asterisk propojené statickým trunkem. Vzájemně ověřované TLS chrání SIP signalizaci. SRTP chrání audio mezi ústřednami.</p>
+<p>Dvě ústředny Asterisk propojené statickým trunkem. Vzájemně ověřované TLS chrání SIP signalizaci. SRTP chrání audio mezi ústřednami.</p>
 <p>Cílem bylo spojit testovací linky na dvou samostatných ústřednách a ověřit, že trunk přenese hovor v obou směrech a odmítne nabídku médií bez SRTP.</p>
 </header>
 <main>
@@ -24,11 +23,13 @@
 </section>
 <section id="topologie">
 <h2>Návrh testovací topologie</h2>
-<figure class="topology">
-<div><strong>PBX A</strong><code>pbx-a.lab</code><span>192.168.56.11 · linka 1001</span></div>
-<figcaption><span>SIP / TLS</span><span>Audio / SRTP</span></figcaption>
-<div><strong>PBX B</strong><code>pbx-b.lab</code><span>192.168.56.12 · linka 2001</span></div>
-</figure>
+<table>
+<thead><tr><th>Ústředna</th><th>Název hostitele</th><th>IP adresa</th><th>Linka</th></tr></thead>
+<tbody>
+<tr><th scope="row">PBX A</th><td>pbx-a.lab</td><td>192.168.56.11</td><td>1001</td></tr>
+<tr><th scope="row">PBX B</th><td>pbx-b.lab</td><td>192.168.56.12</td><td>2001</td></tr>
+</tbody>
+</table>
 <p>Obě VM mají síť NAT pro instalaci balíčků a adaptér VirtualBox Host-Only pro trunk. Na privátní síti je signalizace na TCP 5061. UDP porty médií přiděluje Asterisk z rozsahu 10000–10100. Hovory generuje přímo Asterisk a vzdálená linka vrací audio aplikací Echo.</p>
 <p>SSH z hostitele vede přes port 2221 pro A a 2222 pro B. Přesměrování poslouchají na <code>127.0.0.1</code>. TLS trunk běží na samostatném host-only rozhraní každé VM.</p>
 </section>
@@ -46,7 +47,7 @@ contact=sip:192.168.56.12:5061\;transport=tls
 media_encryption=sdes
 media_encryption_optimistic=no
 direct_media=no</code></pre>
-<p>Jde o výřez z několika sekcí. Celou konfiguraci najdeš v souborech níže.</p>
+<p>Jde o výřez z několika sekcí. Úplná konfigurace je v přiložených souborech.</p>
 </details>
 <div class="downloads">
 <p><b>PBX A</b> <a href="source/pbx-a/pjsip.conf">pjsip.conf</a> <a href="source/pbx-a/extensions.conf">extensions.conf</a> <a href="source/pbx-a/rtp.conf">rtp.conf</a></p>
@@ -101,7 +102,6 @@ a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]</code></pre>
 <h2>Závěr</h2>
 <p>Trunk přenesl oba testovací hovory přes TLS a SRTP. PBX B odmítla nabídku obyčejného RTP. Po obnově konfigurace další chráněný hovor A → B prošel. Ochrana a výsledky platí pro testovaný úsek mezi dvěma ústřednami.</p>
 </section>
-<section><h2>Zapojení autorů</h2><p>Autoři projektu jsou Jan Luzar a Pavel Mynář. Individuální podíl na konfiguraci, měření, dokumentaci a prezentaci ještě doplní.</p><p><a href="obhajoba.html">Scénář desetiminutové prezentace</a></p></section>
 </main>
 <dialog id="file-preview" aria-labelledby="preview-title">
 <div class="preview-header">
