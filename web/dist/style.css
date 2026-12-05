@@ -25,3 +25,6 @@ th, td { border-bottom: 1px solid #3d5069; padding: .65rem .5rem; vertical-align
 thead { color: #9af4d1; }
 @media (max-width: 42rem) { .topology { grid-template-columns: 1fr; } th, td { padding-inline: .25rem; overflow-wrap: anywhere; } }
 @media print { :root, header, .topology div, .downloads { color: #111; background: #fff; } a, code, .eyebrow, .intro, thead, .topology figcaption { color: #222; } header, main { padding-inline: 0; } nav { display: none; } }
+
+pre { padding: 1rem; border: 1px solid #3d5069; border-radius: .5rem; overflow-x: auto; }
+summary { cursor: pointer; color: #9af4d1; }

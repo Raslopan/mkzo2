@@ -1,6 +1,8 @@
 # Secure SIP Trunk between Asterisk PBXs using TLS and SRTP
 
-Dokumentaci otevři v `web/dist/index.html`. Scénář obhajoby je v `prezentace.md`.
+Dokumentaci otevři v `web/dist/index.html`. Desetiminutový scénář pro dva řečníky je v [prezentace.md](prezentace.md). Podrobný postup od vytvoření VM po měření je v [rucni-reprodukce.md](rucni-reprodukce.md).
+
+Sedm slidů je v [prezentaci v ChatGPT Spaces](page://page_1ce9581cdaf48191952359fc743a4214). Přístup k ní se spravuje samostatně.
 
 ## Spuštění ve VirtualBoxu
 
@@ -54,4 +56,4 @@ Z hostitele můžeš spustit `bash provision-vms.sh a reject`. Skript ověří T
 
 Adresář `evidence/` obsahuje dva zachycené hovory ze skutečného měření 1. prosince 2026, začerněné SIP výpisy a výsledky záporných testů. A → B přenesl 500 paketů v každém směru. B → A přenesl 496 v každém směru. Nabídka obyčejného RTP dostala SIP 488 a hovor po návratu k SRTP prošel. Popis a výpisy jsou také na projektovém webu.
 
-Před odevzdáním doplň na web jména a skutečný podíl autorů. Prezentace se přednáší 10 minut na 14. cvičení.
+Před odevzdáním doplň na web skutečný podíl obou autorů. Obhajoba trvá 10 minut. Dodaný e-mail uvádí 13. týden, původní zadání uvádí 14. cvičení. Termín si potvrďte u vyučujícího.
