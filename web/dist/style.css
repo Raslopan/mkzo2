@@ -28,3 +28,6 @@ thead { color: #9af4d1; }
 
 pre { padding: 1rem; border: 1px solid #3d5069; border-radius: .5rem; overflow-x: auto; }
 summary { cursor: pointer; color: #9af4d1; }
+.demo-media { margin: 1rem 0 1.5rem; }
+.demo-media video, .demo-media img { display: block; width: 100%; height: auto; border: 1px solid #3d5069; border-radius: .5rem; background: #101725; }
+.demo-media figcaption { margin-top: .6rem; color: #bccce0; }

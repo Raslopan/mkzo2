@@ -60,15 +60,27 @@ direct_media=no</code></pre>
 </section>
 <section id="ukazka">
 <h2>Praktická ukázka</h2>
-<p>V konzoli Asterisk CLI na PBX A spustíme hovor na linku 2001. Milliwatt generuje tón a Echo na PBX B jej vrací. Hovor po přibližně deseti sekundách skončí.</p>
-<pre><code>channel originate Local/2001@lab-out/n extension tone@lab-source</code></pre>
-<p>Na PBX B sledujeme <code>INVITE</code>, <code>200 OK</code> a <code>ACK</code>. Pro komentář k SDP je připravený výřez bez hodnot mediálních klíčů.</p>
+<h3>Hovor z PBX A na linku 2001</h3>
+<figure class="demo-media">
+<video controls playsinline preload="metadata" aria-label="Testovací hovor mezi PBX A a PBX B">
+<source src="media/hovor-a-b.mp4" type="video/mp4">
+</video>
+<figcaption>Vlevo PBX A zahájí hovor a spustí Milliwatt. Vpravo PBX B přijme hovor a vrací tón pomocí Echo. Hovor po přibližně deseti sekundách skončí.</figcaption>
+</figure>
+<pre><code>channel originate PJSIP/2001@trunk-b extension tone@lab-source</code></pre>
+<h3>TLS v síťovém záznamu</h3>
+<figure class="demo-media">
+<a href="media/wireshark-tls.png"><img src="media/wireshark-tls.png" width="1449" height="385" loading="lazy" alt="Wireshark. Client Hello z PBX A, certifikát a Certificate Request z PBX B, Certificate Verify z PBX A a následná TLS Application Data."></a>
+<figcaption>Pakety 11 a 13 ukazují, že obě ústředny předložily certifikát. Od paketu 16 vidíme šifrovaná aplikační data TLS 1.2 na TCP portu 5061.</figcaption>
+</figure>
+<h3>Jak poznáme vyjednané SRTP</h3>
+<p>Výřez z dřívějšího měření ukazuje zabezpečený profil <code>RTP/SAVP</code> a parametry SRTP v nabídce i odpovědi. Hodnoty mediálních klíčů jsou začerněné.</p>
 <pre><code>m=audio 10082 RTP/SAVP 0 101
 a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
 SIP/2.0 200 OK
 m=audio 10026 RTP/SAVP 0 101
 a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]</code></pre>
-<p><a href="evidence/a-to-b-checks.txt">Výpis skutečného hovoru A → B</a></p>
+<p><a href="evidence/a-to-b-checks.txt">Začerněný výpis z dřívějšího měření A → B</a></p>
 </section>
 <section id="vysledky">
 <h2>Zhodnocení</h2>
