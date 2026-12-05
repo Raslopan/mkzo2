@@ -1,0 +1,43 @@
+Test evidence directory: /tmp/tmp.00XFKHRUbX
+Protocol version: TLSv1.2
+Verification: OK
+40B7AC58DD7F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+4077CC9DBA7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:
+Module 'res_pjsip.so' reloaded successfully.
+Module 'res_pjsip_authenticator_digest.so' reloaded successfully.
+Module 'res_pjsip_endpoint_identifier_ip.so' reloaded successfully.
+Module 'res_pjsip_mwi.so' reloaded successfully.
+Module 'res_pjsip_notify.so' reloaded successfully.
+Module 'res_pjsip_outbound_publish.so' reloaded successfully.
+Module 'res_pjsip_publish_asterisk.so' reloaded successfully.
+Module 'res_pjsip_outbound_registration.so' reloaded successfully.
+m=audio 10078 RTP/AVP 0 101
+SIP/2.0 488 Not Acceptable Here
+Test evidence directory: /tmp/tmp.5Y2x14vQxD
+Asterisk 22.12.0
+
+Transport:  <TransportId........>  <Type>  <cos>  <tos>  <BindAddress....................>
+==========================================================================================
+
+Transport:  trunk-tls                 tls      0      0  192.168.56.11:5061
+
+Objects found: 1
+
+Module                         Description                              Use Count  Status      Support Level
+res_srtp.so                    Secure RTP (SRTP)                        0          Running              core
+1 modules loaded
+Channel                                                          Location                         State   Application(Data)             
+Local/2001@lab-out-00000000;2                                    2001@lab-out:1                   Up      Dial(PJSIP/2001@trunk-b,10)   
+Local/2001@lab-out-00000000;1                                    tone@lab-source:3                Up      Milliwatt()                   
+PJSIP/trunk-b-00000000                                           (None)                           Up      AppDial((Outgoing Line))      
+3 active channels
+2 active calls
+2 calls processed
+m=audio 10040 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+SIP/2.0 200 OK
+m=audio 10050 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+SIP/2.0 200 OK
+UDP from peer: 500
+UDP to peer: 500

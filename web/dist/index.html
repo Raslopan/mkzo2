@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zabezpečený SIP trunk mezi Asterisk PBX</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<nav aria-label="Obsah"><a href="#topologie">Topologie</a><a href="#nasazeni">Nasazení</a><a href="#vysledky">Výsledky</a><a href="#zdroje">Zdroje</a></nav>
+<p class="eyebrow">MKZO2 · Asterisk 22 LTS</p>
+<h1>Secure SIP Trunk between Asterisk PBXs using TLS and SRTP</h1>
+<p>Jan Luzar a Pavel Mynář</p>
+<p class="intro">Dvě ústředny Asterisk propojené statickým trunkem. Vzájemně ověřované TLS chrání SIP signalizaci. SRTP chrání audio mezi ústřednami.</p>
+</header>
+<main>
+<section id="topologie">
+<h2>Topologie</h2>
+<figure class="topology">
+<div><strong>PBX A</strong><code>pbx-a.lab</code><span>192.168.56.11 · linka 1001</span></div>
+<figcaption><span>SIP / TLS</span><span>Audio / SRTP</span></figcaption>
+<div><strong>PBX B</strong><code>pbx-b.lab</code><span>192.168.56.12 · linka 2001</span></div>
+</figure>
+<p>Obě VM mají síť NAT pro instalaci balíčků a adaptér VirtualBox Host-Only pro trunk. Na privátní síti je signalizace na TCP 5061. UDP porty médií přiděluje Asterisk z rozsahu 10000–10100. Hovory generuje přímo Asterisk a vzdálená linka vrací audio aplikací Echo.</p>
+<h2>Technologie a současný stav</h2>
+<p>SIP řídí navázání a ukončení hovoru. SDP uvnitř SIP zpráv popisuje kodeky, adresy a parametry médií. TLS chrání signalizaci na úseku mezi PBX a ověřuje certifikáty protistran. SRTP poskytuje důvěrnost, integritu a ochranu proti opakování mediálních paketů.</p>
+<p>V tomto labu předává SDES klíče SRTP uvnitř SDP zabezpečeného TLS. DTLS-SRTP je alternativní způsob vyjednání klíčů prostřednictvím DTLS na cestě médií. Ústředny v této topologii ukončují signalizaci i média. Ochrana se vztahuje k přenosu mezi oběma PBX.</p>
+</section>
+<section id="nasazeni">
+<h2>Nasazení a konfigurace</h2>
+<ol>
+<li>Vytvoř dvě VM z Debian 13 netinst ISO. Podrobnosti jsou v <a href="source/README.md">návodu k reprodukci</a>.</li>
+<li>Na obou VM sestav Asterisk s PJSIP a libsrtp. Vytvoř laboratorní CA a certifikát pro každou PBX. Do VM přenes certifikát CA a certifikát s privátním klíčem příslušné PBX.</li>
+<li>Nasaď konfigurace. TLS transport vyžaduje certifikáty na obou stranách. Statický AoR odkazuje na pevnou IP protistrany, která je přímo v SAN jejího certifikátu. <code>identify</code> mapuje tuto IP na jediný trunk endpoint.</li>
+<li>Dialplan povoluje z trunku jedinou lokální testovací linku. Na trunku je povinné <code>media_encryption=sdes</code>, vypnutý fallback a průchod médií přes obě PBX.</li>
+</ol>
+<div class="downloads">
+<p><b>PBX A</b> <a href="source/pbx-a/pjsip.conf">pjsip.conf</a> <a href="source/pbx-a/extensions.conf">extensions.conf</a> <a href="source/pbx-a/rtp.conf">rtp.conf</a></p>
+<p><b>PBX B</b> <a href="source/pbx-b/pjsip.conf">pjsip.conf</a> <a href="source/pbx-b/extensions.conf">extensions.conf</a> <a href="source/pbx-b/rtp.conf">rtp.conf</a></p>
+<p><b>Skripty</b> <a href="source/create-vms.ps1">VirtualBox</a> <a href="source/install-asterisk.sh">Sestavení Asterisku</a> <a href="source/make-certs.sh">Certifikáty</a> <a href="source/deploy-guest.sh">Nasazení</a> <a href="source/provision-vms.sh">Provisioning přes SSH</a> <a href="source/verify-call.sh">Test hovoru</a> <a href="source/verify-rejections.sh">Záporné testy</a> <a href="source/logger.conf">Logger</a></p>
+</div>
+</section>
+<section id="vysledky">
+<h2>Výsledky a závěr</h2>
+<p>Měření proběhlo 1. prosince 2026 na dvou VM s Debianem 13 a Asteriskem 22.12.0. Volající PBX generovala tón, vzdálená PBX ho vracela pomocí Echo.</p>
+<table>
+<thead><tr><th>Kontrola</th><th>Kritérium</th><th>Výsledek</th></tr></thead>
+<tbody>
+<tr><th>Hovor A → B</th><td>Odpověď SIP 200 OK a tok médií v obou směrech</td><td>Prošel, 500 paketů v každém směru</td></tr>
+<tr><th>Hovor B → A</th><td>Odpověď SIP 200 OK a tok médií v obou směrech</td><td>Prošel, 496 paketů v každém směru</td></tr>
+<tr><th>TLS</th><td>Handshake a chráněná aplikační data mezi adresami PBX</td><td>TLS 1.2 ověřeno, oba záznamy obsahují handshake i aplikační data</td></tr>
+<tr><th>SRTP</th><td>SDP nabídka i odpověď s RTP/SAVP a a=crypto, souběžný tok UDP</td><td>Oba hovory vyjednaly AES_CM_128_HMAC_SHA1_80</td></tr>
+<tr><th>Cizí CA</th><td>OpenSSL ověří server pouze proti jiné CA</td><td>Odmítnuto, <code>certificate verify failed</code></td></tr>
+<tr><th>Klient bez certifikátu</th><td>PBX B vyžaduje certifikát TLS klienta</td><td>Odmítnuto, <code>handshake failure</code></td></tr>
+<tr><th>Nabídka RTP</th><td>PBX B odmítne média bez SRTP</td><td>Odmítnuto, <code>488 Not Acceptable Here</code></td></tr>
+</tbody>
+</table>
+<div class="downloads"><p><b>Výpisy z měření</b> <a href="evidence/a-to-b-checks.txt">A → B</a> <a href="evidence/b-to-a-checks.txt">B → A</a> <a href="evidence/rejection-checks.txt">Záporné testy a obnova</a></p></div>
+<p id="zaver">Trunk přenesl oba testovací hovory přes TLS a SRTP. Po záporném testu jsme obnovili povinné SRTP a další chráněný hovor A → B prošel. Záznamy PCAP pro Wireshark jsou v adresáři <code>evidence/</code> v lokální projektové složce.</p>
+</section>
+<section><h2>Zapojení autorů</h2><p>Autoři projektu jsou Jan Luzar a Pavel Mynář. Individuální podíl na konfiguraci, měření, dokumentaci a prezentaci ještě doplní.</p><p><a href="source/prezentace.md">Scénář desetiminutové prezentace</a></p></section>
+<section id="zdroje"><h2>Zdroje</h2>
+<ul>
+<li><a href="https://docs.asterisk.org/About-the-Project/Asterisk-Versions/">Asterisk Versions</a></li>
+<li><a href="https://docs.asterisk.org/Latest_API/API_Documentation/Module_Configuration/res_pjsip/">Konfigurace Asterisk res_pjsip</a></li>
+<li><a href="https://docs.asterisk.org/Deployment/Secure-Calling/Secure-Calling-Tutorial/">Asterisk Secure Calling Tutorial</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc3261.html">RFC 3261 · SIP</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8446.html">RFC 8446 · TLS 1.3</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5246.html">RFC 5246 · TLS 1.2 používané v labu</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc3711.html">RFC 3711 · SRTP</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4568.html">RFC 4568 · SDES</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5764.html">RFC 5764 · DTLS-SRTP</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8862.html">RFC 8862 · Zabezpečení médií signalizovaných přes SIP</a></li>
+</ul></section>
+</main>
+</body></html>

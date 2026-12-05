@@ -1,0 +1,137 @@
+[2026-12-01 13:34:49] VERBOSE[35741] asterisk.c: Remote UNIX connection
+[2026-12-01 13:34:49] VERBOSE[35812] asterisk.c: Remote UNIX connection disconnected
+[2026-12-01 13:34:49] VERBOSE[35741] asterisk.c: Remote UNIX connection
+[2026-12-01 13:34:49] VERBOSE[35814] asterisk.c: Remote UNIX connection disconnected
+[2026-12-01 13:34:50] VERBOSE[35741] asterisk.c: Remote UNIX connection
+[2026-12-01 13:34:50] VERBOSE[35818] asterisk.c: Remote UNIX connection disconnected
+[2026-12-01 13:34:50] VERBOSE[35820][C-00000001] pbx.c: Executing [1001@lab-out:1] Dial("Local/1001@lab-out-00000000;2", "PJSIP/1001@trunk-a,10") in new stack
+[2026-12-01 13:34:50] VERBOSE[35819] dial.c: Called 1001@lab-out/n
+[2026-12-01 13:34:50] VERBOSE[35757] res_pjsip_logger.c: <--- Transmitting SIP request (1049 bytes) to TLS:192.168.56.11:5061 --->
+INVITE sip:1001@192.168.56.11:5061;transport=tls SIP/2.0
+Via: SIP/2.0/TLS 192.168.56.12:5061;rport;branch=z9hG4bKPjbb97bba3-224d-4037-8902-98fd5c6b0e19;alias
+From: "Anonymous" <sip:anonymous@anonymous.invalid>;tag=0193b93c-c440-4022-acbf-b13e02b7accb
+To: <sip:1001@192.168.56.11>
+Contact: <sip:asterisk@192.168.56.12:5061;transport=TLS>
+Call-ID: a052195f-e2e5-48ad-91a8-7dbc89d92043
+CSeq: 10933 INVITE
+Allow: OPTIONS, REGISTER, SUBSCRIBE, NOTIFY, PUBLISH, INVITE, ACK, BYE, CANCEL, UPDATE, PRACK, MESSAGE, INFO, REFER
+Supported: 100rel, timer, replaces, norefersub, histinfo
+Session-Expires: 1800
+Min-SE: 90
+Max-Forwards: 70
+User-Agent: Asterisk PBX 22.12.0
+Content-Type: application/sdp
+Content-Length:   322
+
+v=0
+o=- 974128091 974128091 IN IP4 192.168.56.12
+s=Asterisk
+c=IN IP4 192.168.56.12
+t=0 0
+m=audio 10014 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+a=rtpmap:0 PCMU/8000
+a=rtpmap:101 telephone-event/8000
+a=fmtp:101 0-16
+a=ptime:20
+a=maxptime:140
+a=sendrecv
+
+[2026-12-01 13:34:50] VERBOSE[35820][C-00000001] app_dial.c: Called PJSIP/1001@trunk-a
+[2026-12-01 13:34:50] NOTICE[35762] res_pjsip/pjsip_transport_events.c: Transport 'trunk-tls' to remote '192.168.56.11' - 192.168.56.11:5061 - OK
+[2026-12-01 13:34:50] VERBOSE[35762] res_pjsip_logger.c: <--- Received SIP response (394 bytes) from TLS:192.168.56.11:5061 --->
+SIP/2.0 100 Trying
+Via: SIP/2.0/TLS 192.168.56.12:5061;rport=60765;received=192.168.56.12;branch=z9hG4bKPjbb97bba3-224d-4037-8902-98fd5c6b0e19;alias
+Call-ID: a052195f-e2e5-48ad-91a8-7dbc89d92043
+From: "Anonymous" <sip:anonymous@anonymous.invalid>;tag=0193b93c-c440-4022-acbf-b13e02b7accb
+To: <sip:1001@192.168.56.11>
+CSeq: 10933 INVITE
+Server: Asterisk PBX 22.12.0
+Content-Length:  0
+
+
+[2026-12-01 13:34:50] VERBOSE[35762] res_pjsip_logger.c: <--- Received SIP response (1054 bytes) from TLS:192.168.56.11:5061 --->
+SIP/2.0 200 OK
+Via: SIP/2.0/TLS 192.168.56.12:5061;rport=60765;received=192.168.56.12;branch=z9hG4bKPjbb97bba3-224d-4037-8902-98fd5c6b0e19;alias
+Call-ID: a052195f-e2e5-48ad-91a8-7dbc89d92043
+From: "Anonymous" <sip:anonymous@anonymous.invalid>;tag=0193b93c-c440-4022-acbf-b13e02b7accb
+To: <sip:1001@192.168.56.11>;tag=10271d95-88b7-40a1-8e84-b477e3377618
+CSeq: 10933 INVITE
+Server: Asterisk PBX 22.12.0
+Contact: <sip:192.168.56.11:5061;transport=TLS>
+Allow: OPTIONS, REGISTER, SUBSCRIBE, NOTIFY, PUBLISH, INVITE, ACK, BYE, CANCEL, UPDATE, PRACK, MESSAGE, INFO, REFER
+Supported: 100rel, timer, replaces, norefersub
+Session-Expires: 1800;refresher=uac
+Require: timer
+Content-Type: application/sdp
+Content-Length:   322
+
+v=0
+o=- 974128091 974128093 IN IP4 192.168.56.11
+s=Asterisk
+c=IN IP4 192.168.56.11
+t=0 0
+m=audio 10074 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+a=rtpmap:0 PCMU/8000
+a=rtpmap:101 telephone-event/8000
+a=fmtp:101 0-16
+a=ptime:20
+a=maxptime:140
+a=sendrecv
+
+[2026-12-01 13:34:50] VERBOSE[35757] res_rtp_asterisk.c: 0x7fb36400ede0 -- Strict RTP learning after remote address set to: 192.168.56.11:10074
+[2026-12-01 13:34:50] VERBOSE[35757] res_pjsip_logger.c: <--- Transmitting SIP request (455 bytes) to TLS:192.168.56.11:5061 --->
+ACK sip:192.168.56.11:5061;transport=TLS SIP/2.0
+Via: SIP/2.0/TLS 192.168.56.12:5061;rport;branch=z9hG4bKPj4c916339-d7b1-4c55-9128-9ce110796a83;alias
+From: "Anonymous" <sip:anonymous@anonymous.invalid>;tag=0193b93c-c440-4022-acbf-b13e02b7accb
+To: <sip:1001@192.168.56.11>;tag=10271d95-88b7-40a1-8e84-b477e3377618
+Call-ID: a052195f-e2e5-48ad-91a8-7dbc89d92043
+CSeq: 10933 ACK
+Max-Forwards: 70
+User-Agent: Asterisk PBX 22.12.0
+Content-Length:  0
+
+
+[2026-12-01 13:34:50] VERBOSE[35820][C-00000001] app_dial.c: PJSIP/trunk-a-00000000 answered Local/1001@lab-out-00000000;2
+[2026-12-01 13:34:50] VERBOSE[35819] dial.c: Local/1001@lab-out-00000000;1 answered
+[2026-12-01 13:34:50] VERBOSE[35819][C-00000002] pbx.c: Executing [tone@lab-source:1] Answer("Local/1001@lab-out-00000000;1", "") in new stack
+[2026-12-01 13:34:50] VERBOSE[35819][C-00000002] pbx.c: Executing [tone@lab-source:2] Set("Local/1001@lab-out-00000000;1", "TIMEOUT(absolute)=10") in new stack
+[2026-12-01 13:34:50] VERBOSE[35819][C-00000002] func_timeout.c: Channel will hangup at 2026-12-01 13:35:00.409 CET.
+[2026-12-01 13:34:50] VERBOSE[35819][C-00000002] pbx.c: Executing [tone@lab-source:3] Milliwatt("Local/1001@lab-out-00000000;1", "") in new stack
+[2026-12-01 13:34:50] VERBOSE[35822][C-00000001] bridge_channel.c: Channel PJSIP/trunk-a-00000000 joined 'simple_bridge' basic-bridge <3e3d6932-4c46-4b1e-9a9e-416ef69ccd07>
+[2026-12-01 13:34:50] VERBOSE[35820][C-00000001] bridge_channel.c: Channel Local/1001@lab-out-00000000;2 joined 'simple_bridge' basic-bridge <3e3d6932-4c46-4b1e-9a9e-416ef69ccd07>
+[2026-12-01 13:34:50] VERBOSE[35822][C-00000001] res_rtp_asterisk.c: 0x7fb36400ede0 -- Strict RTP switching to RTP target address 192.168.56.11:10074 as source
+[2026-12-01 13:34:53] VERBOSE[35741] asterisk.c: Remote UNIX connection
+[2026-12-01 13:34:53] VERBOSE[35825] asterisk.c: Remote UNIX connection disconnected
+[2026-12-01 13:34:55] VERBOSE[35822][C-00000001] res_rtp_asterisk.c: 0x7fb36400ede0 -- Strict RTP learning complete - Locking on source address 192.168.56.11:10074
+[2026-12-01 13:35:00] VERBOSE[35819][C-00000002] pbx.c: Spawn extension (lab-source, tone, 3) exited non-zero on 'Local/1001@lab-out-00000000;1'
+[2026-12-01 13:35:00] VERBOSE[35820][C-00000001] bridge_channel.c: Channel Local/1001@lab-out-00000000;2 left 'simple_bridge' basic-bridge <3e3d6932-4c46-4b1e-9a9e-416ef69ccd07>
+[2026-12-01 13:35:00] VERBOSE[35822][C-00000001] bridge_channel.c: Channel PJSIP/trunk-a-00000000 left 'simple_bridge' basic-bridge <3e3d6932-4c46-4b1e-9a9e-416ef69ccd07>
+[2026-12-01 13:35:00] VERBOSE[35820][C-00000001] pbx.c: Spawn extension (lab-out, 1001, 1) exited non-zero on 'Local/1001@lab-out-00000000;2'
+[2026-12-01 13:35:00] VERBOSE[35757] res_pjsip_logger.c: <--- Transmitting SIP request (479 bytes) to TLS:192.168.56.11:5061 --->
+BYE sip:192.168.56.11:5061;transport=TLS SIP/2.0
+Via: SIP/2.0/TLS 192.168.56.12:5061;rport;branch=z9hG4bKPj5ec54928-4bfd-42dd-8df4-9ddcba278dcf;alias
+From: "Anonymous" <sip:anonymous@anonymous.invalid>;tag=0193b93c-c440-4022-acbf-b13e02b7accb
+To: <sip:1001@192.168.56.11>;tag=10271d95-88b7-40a1-8e84-b477e3377618
+Call-ID: a052195f-e2e5-48ad-91a8-7dbc89d92043
+CSeq: 10934 BYE
+Reason: Q.850;cause=16
+Max-Forwards: 70
+User-Agent: Asterisk PBX 22.12.0
+Content-Length:  0
+
+
+[2026-12-01 13:35:00] VERBOSE[35762] res_pjsip_logger.c: <--- Received SIP response (428 bytes) from TLS:192.168.56.11:5061 --->
+SIP/2.0 200 OK
+Via: SIP/2.0/TLS 192.168.56.12:5061;rport=60765;received=192.168.56.12;branch=z9hG4bKPj5ec54928-4bfd-42dd-8df4-9ddcba278dcf;alias
+Call-ID: a052195f-e2e5-48ad-91a8-7dbc89d92043
+From: "Anonymous" <sip:anonymous@anonymous.invalid>;tag=0193b93c-c440-4022-acbf-b13e02b7accb
+To: <sip:1001@192.168.56.11>;tag=10271d95-88b7-40a1-8e84-b477e3377618
+CSeq: 10934 BYE
+Server: Asterisk PBX 22.12.0
+Content-Length:  0
+
+
+[2026-12-01 13:35:02] VERBOSE[35741] asterisk.c: Remote UNIX connection
+[2026-12-01 13:35:02] VERBOSE[35829] asterisk.c: Remote UNIX connection disconnected

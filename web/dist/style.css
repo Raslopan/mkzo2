@@ -1,0 +1,27 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; color: #e7eefb; background: #101725; line-height: 1.6; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #15243a; border-bottom: 1px solid #3d5069; }
+header, main { padding-inline: max(1.25rem, calc((100% - 64rem) / 2)); }
+header { padding-bottom: 3rem; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; padding-block: 1.2rem 2.2rem; }
+a { color: #9af4d1; text-underline-offset: .22em; }
+a:focus-visible { outline: 2px solid #9af4d1; outline-offset: 3px; }
+h1 { max-width: 22ch; font-size: clamp(2.4rem, 6vw, 4.3rem); line-height: 1.06; margin: .25em 0; letter-spacing: -.045em; }
+h2 { line-height: 1.2; margin-top: 0; }
+p, li { max-width: 80ch; }
+.intro { font-size: 1.15rem; color: #bccce0; }
+.eyebrow, code { font-family: ui-monospace, monospace; color: #9af4d1; overflow-wrap: anywhere; }
+section { padding-block: 2.5rem; border-bottom: 1px solid #3d5069; }
+.topology { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; margin: 1.5rem 0; }
+.topology div { background: #17273c; border: 1px solid #3d5069; padding: 1.35rem; border-radius: .6rem; }
+.topology div > * { display: block; }
+.topology figcaption { display: grid; gap: .35rem; color: #9af4d1; text-align: center; }
+.topology figcaption span { border-block-end: 1px solid #5ccbad; }
+.downloads { background: #17273c; padding: .5rem 1rem; margin-top: 1.5rem; border-radius: .6rem; }
+.downloads a { display: inline-block; margin: .2rem .35rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { border-bottom: 1px solid #3d5069; padding: .65rem .5rem; vertical-align: top; }
+thead { color: #9af4d1; }
+@media (max-width: 42rem) { .topology { grid-template-columns: 1fr; } th, td { padding-inline: .25rem; overflow-wrap: anywhere; } }
+@media print { :root, header, .topology div, .downloads { color: #111; background: #fff; } a, code, .eyebrow, .intro, thead, .topology figcaption { color: #222; } header, main { padding-inline: 0; } nav { display: none; } }
