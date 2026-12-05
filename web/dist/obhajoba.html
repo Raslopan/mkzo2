@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scénář obhajoby</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="document-preview">
+<nav aria-label="Dokument"><a href="index.html#zaver">Zpět na projekt</a><a href="source/prezentace.md" download>Stáhnout Markdown</a></nav>
+<h1 id="obhajoba-projektu-ve-dvojici">Obhajoba projektu ve dvojici</h1>
+<p>Web slouží jako osnova pro obhajobu s nahranou ukázkou. Rozdělení moderování níže je návrh. Skutečný podíl na projektu popište podle toho, kdo co dělal.</p>
+<table>
+<thead>
+<tr>
+<th>Čas</th>
+<th>Kdo</th>
+<th>Co otevřít a co říct</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00–0:45</td>
+<td>Jan</td>
+<td><strong>Úvod.</strong> „Zadáním bylo spojit dvě ústředny Asterisk zabezpečeným SIP trunkem. Ověřili jsme hovor v obou směrech a zkusili, co se stane, když druhá strana nabídne obyčejné RTP.“</td>
+</tr>
+<tr>
+<td>0:45–2:10</td>
+<td>Jan</td>
+<td><strong>Problematika.</strong> „SIP říká, komu se volá a kdy hovor končí. SDP v SIP zprávě říká, kudy a v jakém formátu poslat zvuk. TLS chrání signalizaci. SRTP chrání samotné audio. V našem labu SDES přenáší parametry a klíč SRTP v SDP uvnitř TLS.“</td>
+</tr>
+<tr>
+<td>2:10–3:20</td>
+<td>Jan</td>
+<td><strong>Topologie.</strong> Ukaž A s .11 a linkou 1001, B s .12 a linkou 2001. „NAT používáme pro správu a instalaci. Trunk běží přímo po host-only síti. SIP je na TCP 5061, audio v přidělených UDP portech.“</td>
+</tr>
+<tr>
+<td>3:20–5:00</td>
+<td>Jan</td>
+<td><strong>Konfigurace.</strong> Rozbal výřez. Vysvětli společnou CA, dva certifikáty, IP v SAN, vzájemné ověření, statický kontakt a povinné SRTP. „První pokus s laboratorními jmény narazil na SIP DNS resolver. Pevná IP kontaktu a IP v certifikátu to vyřešily.“ Předej slovo Pavlovi.</td>
+</tr>
+<tr>
+<td>5:00–7:10</td>
+<td>Pavel</td>
+<td><strong>Video hovoru.</strong> Pusť záznam na webu. Vlevo A volá na 2001 přímo přes trunk, vpravo B přijímá hovor. „A vytváří desetisekundový tón a B ho vrací přes Echo.“ Po videu přejdi k začerněnému výpisu a ukaž RTP/SAVP a a=crypto.</td>
+</tr>
+<tr>
+<td>7:10–8:40</td>
+<td>Pavel</td>
+<td><strong>Zhodnocení.</strong> Na snímku z Wiresharku ukaž TLS handshake, certifikáty a aplikační data. Na webu ukaž 500 a 496 UDP paketů v každém směru ve dvou samostatných hovorech. „SIP výpis dokládá vyjednání SRTP. UDP tok dokládá přenos. Počet paketů závisí na konkrétním hovoru.“</td>
+</tr>
+<tr>
+<td>8:40–9:30</td>
+<td>Pavel</td>
+<td><strong>Záporné testy.</strong> Ukaž řádky v tabulce. „Bez klientského certifikátu skončilo TLS handshake chybou. S cizí CA selhalo ověření v OpenSSL. Nabídku obyčejného RTP odmítla PBX B kódem 488. Po obnově prošel další chráněný hovor.“</td>
+</tr>
+<tr>
+<td>9:30–10:00</td>
+<td>Oba</td>
+<td><strong>Závěr.</strong> Jednou větou shrňte, kde je přenos chráněný. Každý stručně pojmenuje svůj skutečný podíl.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="zkouska-pred-obhajobou">Zkouška před obhajobou</h2>
+<ol>
+<li>Otevři web na úvodu a ověř přehrávání videa v sekci Praktická ukázka.</li>
+<li>Pavel po videu vysvětlí volání na linku 2001, odpověď na PBX B a testovací tón. Na snímku Wiresharku ukáže oba certifikáty a šifrovaná aplikační data. Vyjednání SRTP doloží začerněným výpisem.</li>
+<li>Projděte scénář jednou se stopkami. Jan předává slovo v čase 5:00.</li>
+</ol>
+<h2 id="otazky-ktere-byste-meli-umet-zodpovedet">Otázky, které byste měli umět zodpovědět</h2>
+<ul>
+<li><strong>Proč nestačí TLS?</strong> SIP a SDP jdou přes TLS, ale mediální UDP pakety tečou samostatně. Ty zabezpečuje SRTP.</li>
+<li><strong>Proč potřebují certifikát obě PBX?</strong> Obě mohou zahájit spojení a obě mohou být serverem. Vstupní TLS transport navíc vyžaduje certifikát klienta.</li>
+<li><strong>Co dělá SAN a co dělá identify?</strong> SAN svazuje identitu certifikátu s IP. PJSIP identify přiřazuje příchozí SIP provoz z IP k endpointu.</li>
+<li><strong>Co znamená 488?</strong> V tomto testu dorazila SIP nabídka, ale B odmítla navržené RTP, protože vyžaduje SRTP.</li>
+<li><strong>Co přesně chráníte?</strong> Jeden úsek mezi A a B. Obě ústředny jsou koncové body pro signalizaci i média.</li>
+</ul>
+
+</main>
+</body>
+</html>

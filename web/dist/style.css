@@ -31,3 +31,10 @@ summary { cursor: pointer; color: #9af4d1; }
 .demo-media { margin: 1rem 0 1.5rem; }
 .demo-media video, .demo-media img { display: block; width: 100%; height: auto; border: 1px solid #3d5069; border-radius: .5rem; background: #101725; }
 .demo-media figcaption { margin-top: .6rem; color: #bccce0; }
+#file-preview { width: min(56rem, calc(100% - 2rem)); max-height: 85vh; padding: 1.25rem; color: #e7eefb; background: #15243a; border: 1px solid #3d5069; border-radius: .6rem; }
+#file-preview::backdrop { background: rgb(5 10 18 / .8); }
+.preview-header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.preview-header h2 { flex: 1 1 15rem; margin: 0; overflow-wrap: anywhere; }
+.preview-header button { padding: .35rem .7rem; font: inherit; cursor: pointer; }
+#preview-content { max-height: 60vh; white-space: pre-wrap; overflow-wrap: anywhere; }
+.document-preview { padding-block: 2rem; }

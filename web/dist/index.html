@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zabezpečený SIP trunk mezi Asterisk PBX</title>
 <link rel="stylesheet" href="style.css">
+<script src="preview.js" defer></script>
 </head>
 <body>
 <header id="uvod">
@@ -33,13 +34,9 @@
 </section>
 <section id="nasazeni">
 <h2>Nasazení a konfigurace</h2>
-<ol>
-<li>Vytvoř dvě VM z Debian 13 netinst ISO. Podrobnosti jsou v <a href="source/README.md">návodu k reprodukci</a>.</li>
-<li>Na obou VM sestav Asterisk s PJSIP a libsrtp. Vytvoř laboratorní CA a certifikát pro každou PBX. Do VM přenes certifikát CA a certifikát s privátním klíčem příslušné PBX.</li>
-<li>Nasaď konfigurace. TLS transport vyžaduje certifikáty na obou stranách. Statický AoR odkazuje na pevnou IP protistrany, která je přímo v SAN jejího certifikátu. <code>identify</code> mapuje tuto IP na jediný trunk endpoint.</li>
-<li>Dialplan povoluje z trunku jedinou lokální testovací linku. Na trunku je povinné <code>media_encryption=sdes</code>, vypnutý fallback a průchod médií přes obě PBX.</li>
-</ol>
-<p>Při prvním pokusu SIP resolver v našem sestavení nenalezl laboratorní jména z <code>/etc/hosts</code>. Nasadili jsme statické kontakty s IP adresami a přidali tyto adresy do SAN certifikátů. Ověřování protistrany zůstalo aktivní.</p>
+<p>Ve VirtualBoxu jsme vytvořili dvě virtuálky s Debianem 13 a na obou sestavili Asterisk s PJSIP a libsrtp. Založili jsme vlastní laboratorní certifikační autoritu a každé ústředně vystavili její vlastní certifikát. TLS jsme nastavili tak, aby se ústředny vzájemně ověřovaly.</p>
+<p>Pro trunk jsme nastavili statické kontakty s pevnou IP protistrany. Stejnou adresu jsme uvedli v SAN certifikátu, protože SIP resolver v našem sestavení nepřekládal laboratorní jména z <code>/etc/hosts</code>. Pomocí <code>identify</code> jsme příchozí provoz z IP protistrany přiřadili ke správnému endpointu.</p>
+<p>V dialplanu jsme na každé ústředně vyhradili jednu testovací linku. Na trunku jsme vyžadovali SRTP přes SDES, vypnuli přechod na nešifrovaná média a nechali audio procházet přes obě ústředny.</p>
 <details><summary>Klíčová nastavení na PBX A</summary>
 <pre><code>bind=192.168.56.11:5061
 verify_server=yes
@@ -56,7 +53,7 @@ direct_media=no</code></pre>
 <p><b>PBX B</b> <a href="source/pbx-b/pjsip.conf">pjsip.conf</a> <a href="source/pbx-b/extensions.conf">extensions.conf</a> <a href="source/pbx-b/rtp.conf">rtp.conf</a></p>
 <p><b>Skripty</b> <a href="source/create-vms.ps1">VirtualBox</a> <a href="source/install-asterisk.sh">Sestavení Asterisku</a> <a href="source/make-certs.sh">Certifikáty</a> <a href="source/deploy-guest.sh">Nasazení</a> <a href="source/provision-vms.sh">Provisioning přes SSH</a> <a href="source/verify-call.sh">Test hovoru</a> <a href="source/verify-rejections.sh">Záporné testy</a> <a href="source/logger.conf">Logger</a></p>
 </div>
-<p><a href="source/rucni-reprodukce.md">Ruční reprodukce od vytvoření VM po měření</a></p>
+<p><a href="reprodukce.html">Ruční reprodukce od vytvoření VM po měření</a></p>
 </section>
 <section id="ukazka">
 <h2>Praktická ukázka</h2>
@@ -74,17 +71,17 @@ direct_media=no</code></pre>
 <figcaption>Pakety 11 a 13 ukazují, že obě ústředny předložily certifikát. Od paketu 16 vidíme šifrovaná aplikační data TLS 1.2 na TCP portu 5061.</figcaption>
 </figure>
 <h3>Jak poznáme vyjednané SRTP</h3>
-<p>Výřez z dřívějšího měření ukazuje zabezpečený profil <code>RTP/SAVP</code> a parametry SRTP v nabídce i odpovědi. Hodnoty mediálních klíčů jsou začerněné.</p>
+<p>Ve výpisu testu A → B jsme v nabídce i odpovědi ověřili profil <code>RTP/SAVP</code> a parametry SRTP. Hodnoty mediálních klíčů jsou začerněné.</p>
 <pre><code>m=audio 10082 RTP/SAVP 0 101
 a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
 SIP/2.0 200 OK
 m=audio 10026 RTP/SAVP 0 101
 a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]</code></pre>
-<p><a href="evidence/a-to-b-checks.txt">Začerněný výpis z dřívějšího měření A → B</a></p>
+<p><a href="evidence/a-to-b-checks.txt" data-preview>Začerněný výpis hovoru A → B</a></p>
 </section>
 <section id="vysledky">
 <h2>Zhodnocení</h2>
-<p>Měření proběhlo 1. prosince 2026 na dvou VM s Debianem 13 a Asteriskem 22.12.0. Volající PBX generovala tón, vzdálená PBX ho vracela pomocí Echo.</p>
+<p>Oba směry jsme otestovali na Debianu 13 s Asteriskem 22.12.0. Volající ústředna generovala tón a vzdálená ho vracela pomocí Echo.</p>
 <table>
 <thead><tr><th>Kontrola</th><th>Kritérium</th><th>Výsledek</th></tr></thead>
 <tbody>
@@ -104,19 +101,14 @@ a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]</code></pre>
 <h2>Závěr</h2>
 <p>Trunk přenesl oba testovací hovory přes TLS a SRTP. PBX B odmítla nabídku obyčejného RTP. Po obnově konfigurace další chráněný hovor A → B prošel. Ochrana a výsledky platí pro testovaný úsek mezi dvěma ústřednami.</p>
 </section>
-<section><h2>Zapojení autorů</h2><p>Autoři projektu jsou Jan Luzar a Pavel Mynář. Individuální podíl na konfiguraci, měření, dokumentaci a prezentaci ještě doplní.</p><p><a href="source/prezentace.md">Scénář desetiminutové prezentace</a></p></section>
-<section id="zdroje"><h2>Zdroje</h2>
-<ul>
-<li><a href="https://docs.asterisk.org/About-the-Project/Asterisk-Versions/">Asterisk Versions</a></li>
-<li><a href="https://docs.asterisk.org/Latest_API/API_Documentation/Module_Configuration/res_pjsip/">Konfigurace Asterisk res_pjsip</a></li>
-<li><a href="https://docs.asterisk.org/Deployment/Secure-Calling/Secure-Calling-Tutorial/">Asterisk Secure Calling Tutorial</a></li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc3261.html">RFC 3261 · SIP</a></li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc8446.html">RFC 8446 · TLS 1.3</a></li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc5246.html">RFC 5246 · TLS 1.2 používané v labu</a></li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc3711.html">RFC 3711 · SRTP</a></li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc4568.html">RFC 4568 · SDES</a></li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc5764.html">RFC 5764 · DTLS-SRTP</a></li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc8862.html">RFC 8862 · Zabezpečení médií signalizovaných přes SIP</a></li>
-</ul></section>
+<section><h2>Zapojení autorů</h2><p>Autoři projektu jsou Jan Luzar a Pavel Mynář. Individuální podíl na konfiguraci, měření, dokumentaci a prezentaci ještě doplní.</p><p><a href="obhajoba.html">Scénář desetiminutové prezentace</a></p></section>
 </main>
+<dialog id="file-preview" aria-labelledby="preview-title">
+<div class="preview-header">
+<h2 id="preview-title">Náhled souboru</h2>
+<a id="preview-download" download>Stáhnout</a>
+<form method="dialog"><button>Zavřít</button></form>
+</div>
+<pre id="preview-content" tabindex="0"></pre>
+</dialog>
 </body></html>

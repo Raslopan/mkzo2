@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruční reprodukce labu</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="document-preview">
+<nav aria-label="Dokument"><a href="index.html#nasazeni">Zpět na projekt</a><a href="source/rucni-reprodukce.md" download>Stáhnout Markdown</a></nav>
+<h1 id="rucni-reprodukce-labu-od-nuly">Ruční reprodukce labu od nuly</h1>
+<p>Tento návod reprodukuje nasazenou konfiguraci Asterisk 22.12.0 na Debianu 13. Při původním nasazení se VM vytvořily pomocí VirtualBox CLI, konfigurace se přenesla přes SSH a Asterisk sestavil ze zdroje. Následující postup ukazuje stejné kroky ručně. Pokud už původní dvojice běží, při zkoušce se stejnými porty a adresami ji nejdřív vypni.</p>
+<h2 id="vytvor-vm-ve-virtualboxu">1. Vytvoř VM ve VirtualBoxu</h2>
+<ol>
+<li>V nástroji pro správu sítí vyber nebo vytvoř host-only adaptér s IPv4 192.168.56.1 a maskou 255.255.255.0. Pro tento lab vypni jeho DHCP server.</li>
+<li>Vytvoř dvě VM typu Debian 64-bit, každou s 2 GB RAM, 2 vCPU a dynamickým 16GB diskem VDI. Připoj instalační ISO Debian 13.4 amd64 netinst. Pro ruční instalaci přeskoč automatickou instalaci VirtualBoxu.</li>
+<li>Na každé VM nastav adaptér 1 na NAT a adaptér 2 na stejný host-only adaptér. V rozšířeném nastavení NAT přidej TCP pravidlo s host IP 127.0.0.1, guest IP prázdnou a guest portem 22. Host port je 2221 pro A a 2222 pro B.</li>
+<li>V Debian instalátoru použij NAT rozhraní pro připojení k síti, hostname <code>pbx-a</code> nebo <code>pbx-b</code> a doménu <code>lab</code>. Vytvoř účet <code>labadmin</code> a nastav vlastní heslo. Nech-li root heslo prázdné, standardní Debian instalátor přidělí správu přes sudo prvnímu uživateli. Vyber úlohy SSH server a standard system utilities. Nainstaluj zavaděč na virtuální disk a po dokončení nabootuj z disku.</li>
+<li>Z Windows otevři <code>ssh -p 2221 labadmin@127.0.0.1</code> a v druhém okně <code>ssh -p 2222 labadmin@127.0.0.1</code>. Ověř <code>sudo -v</code>, <code>ip -br addr</code> a <code>ip route</code>. NAT je v našem labu <code>enp0s3</code>, host-only <code>enp0s8</code>. Instalace balíčků vyžaduje funkční výchozí trasu a DNS na NATu.</li>
+</ol>
+<h2 id="nastav-host-only-sit-a-start-sluzby">2. Nastav host-only síť a start služby</h2>
+<p>Soubor <code>deploy-guest.sh</code> obsahuje přesné definice dvou jednotek systemd. Ve VM vytvoř <code>/etc/systemd/system/mkzo2-hostonly.service</code> pomocí <code>sudoedit</code> a vlož definici z prvního bloku <code>cat</code>. Nahraď proměnnou <code>iface</code> názvem host-only rozhraní ve všech řádcích, včetně BindsTo a After. Nahraď <code>address</code> hodnotou 192.168.56.11 na A nebo 192.168.56.12 na B. Řádek s flush je určen pro vyhrazené host-only rozhraní.</p>
+<p>Pokud host-only rozhraní spravuje NetworkManager, použij blok z <code>deploy-guest.sh</code>, který ho označí za nespravované. Potom na obou VM spusť:</p>
+<pre><code class="language-bash">sudo systemctl daemon-reload
+sudo systemctl enable --now mkzo2-hostonly.service
+ip -br addr show enp0s8
+</code></pre>
+<p>Z A ověř <code>ping -c 3 192.168.56.12</code>, z B <code>ping -c 3 192.168.56.11</code>. Do <code>/etc/hosts</code> na každé VM přidej mapování <code>192.168.56.11 pbx-a.lab</code> a <code>192.168.56.12 pbx-b.lab</code> pro pomocné nástroje. SIP kontakty používají přímo IP.</p>
+<h2 id="sestav-asterisk">3. Sestav Asterisk</h2>
+<p>Na každé VM spusť následující příkazy. Stejná verze a závislosti jsou zapsané v <code>install-asterisk.sh</code>.</p>
+<pre><code class="language-bash">sudo apt-get update
+sudo apt-get install -y build-essential pkg-config ca-certificates curl patch bzip2 \
+  libssl-dev libxml2-dev libncurses-dev libsqlite3-dev uuid-dev libjansson-dev \
+  libsrtp2-dev python3-dev libedit-dev openssl tcpdump
+mkdir -p ~/asterisk-build
+cd ~/asterisk-build
+base=https://downloads.asterisk.org/pub/telephony/asterisk
+curl -fSLO &quot;$base/asterisk-22.12.0.tar.gz&quot;
+curl -fSLO &quot;$base/asterisk-22.12.0.sha256&quot;
+sha256sum --check asterisk-22.12.0.sha256
+</code></pre>
+<p>Po úspěšném ověření pokračuj:</p>
+<pre><code class="language-bash">tar -xzf asterisk-22.12.0.tar.gz
+cd asterisk-22.12.0
+./configure --with-pjproject-bundled
+make -j2
+sudo make install
+sudo make samples
+asterisk -V
+</code></pre>
+<p><code>make samples</code> spusť na čisté instalaci před nasazením vlastních konfigurací. PJSIP obstarává SIP a TLS. Modul <code>res_srtp</code> využívá libsrtp pro chráněná média.</p>
+<h2 id="vystav-certifikaty">4. Vystav certifikáty</h2>
+<p>Pracuj na hostiteli v čerstvém klonu projektu v Git Bash. Spusť <code>bash make-certs.sh</code>, nebo pro ruční variantu proveď stejné OpenSSL příkazy v pořadí uvedeném ve skriptu.</p>
+<ol>
+<li>Připrav adresář <code>keys</code> a vytvoř kořenový pár <code>ca.key</code> a <code>ca.crt</code> příkazem <code>openssl req -x509</code>. Kořenový certifikát má <code>CA:TRUE</code> a použití pro podpis certifikátů.</li>
+<li>Pro A i B vytvoř vlastní klíč a žádost CSR. A má DNS SAN <code>pbx-a.lab</code> a IP SAN <code>192.168.56.11</code>. B má <code>pbx-b.lab</code> a <code>192.168.56.12</code>. V rozšíření uveď <code>serverAuth,clientAuth</code>, protože každá PBX zastává obě role.</li>
+<li>Podepiš obě CSR příkazem <code>openssl x509 -req</code> pomocí stejné CA. Ověř oba certifikáty přes <code>openssl verify</code> pro TLS server podle IP i jména a pro klientské použití.</li>
+<li>Připrav každé VM jen vlastní <code>pbx.crt</code>, <code>pbx.key</code> a veřejný <code>ca.crt</code>. Klíč CA zůstává u vás na hostiteli.</li>
+</ol>
+<h2 id="prenes-soubory-a-nainstaluj-konfiguraci">5. Přenes soubory a nainstaluj konfiguraci</h2>
+<p>Z kořene projektu v Git Bash nejprve proveď příkazy pro A. Zopakuj je pro B se změnou <code>a</code> na <code>b</code> a portu na 2222.</p>
+<pre><code class="language-bash">side=a
+port=2221
+host=labadmin@127.0.0.1
+ssh -p &quot;$port&quot; &quot;$host&quot; 'install -d -m 700 ~/mkzo2-import'
+scp -P &quot;$port&quot; &quot;pbx-$side/&quot;*.conf logger.conf &quot;$host:mkzo2-import/&quot;
+scp -P &quot;$port&quot; &quot;keys/$side/&quot;{ca.crt,pbx.crt,pbx.key} &quot;$host:mkzo2-import/&quot;
+</code></pre>
+<p>Na každé VM nainstaluj soubory z jejího importního adresáře:</p>
+<pre><code class="language-bash">cd ~/mkzo2-import
+id asterisk || sudo useradd --system --no-create-home --shell /usr/sbin/nologin asterisk
+sudo install -d -m 750 -o root -g asterisk /etc/asterisk/keys
+sudo install -m 640 -o root -g asterisk ca.crt pbx.crt pbx.key /etc/asterisk/keys/
+sudo install -m 644 pjsip.conf extensions.conf rtp.conf logger.conf /etc/asterisk/
+sudo install -d -o asterisk -g asterisk /var/lib/asterisk /var/log/asterisk /var/spool/asterisk
+sudo chown -R asterisk:asterisk /var/lib/asterisk /var/log/asterisk /var/spool/asterisk
+</code></pre>
+<p>Vytvoř <code>/etc/systemd/system/mkzo2-asterisk.service</code> pomocí <code>sudoedit</code>. Vlož druhý blok jednotky ze skriptu <code>deploy-guest.sh</code> mezi začátkem <code>[Unit]</code> a koncem <code>WantedBy=multi-user.target</code>. Jednotka závisí na host-only síti, vytváří runtime adresář a spouští Asterisk pod účtem <code>asterisk</code>. Pak spusť:</p>
+<pre><code class="language-bash">sudo systemctl daemon-reload
+sudo systemctl enable --now mkzo2-asterisk.service
+sudo systemctl is-active mkzo2-hostonly.service mkzo2-asterisk.service
+sudo asterisk -rx 'pjsip show transports'
+sudo asterisk -rx 'pjsip show endpoints'
+sudo asterisk -rx 'module show like res_srtp'
+</code></pre>
+<p>Očekávej vlastní host-only IP na portu 5061, endpoint pro protistranu a modul SRTP ve stavu Running. Změny TLS transportu nebo certifikátů načti restartem služby.</p>
+<h2 id="pochop-konfiguraci-kterou-jste-nasadili">6. Pochop konfiguraci, kterou jste nasadili</h2>
+<ul>
+<li><strong>Transport</strong> v <code>pjsip.conf</code> otevírá TLS 1.2 na vlastní IP. <code>verify_server</code> ověřuje protistranu v roli serveru. <code>verify_client</code> a <code>require_client_cert</code> ověřují a vyžadují klientský certifikát.</li>
+<li><strong>Endpoint, AoR a identify</strong> určují parametry hovoru, pevný cíl a mapování příchozí IP na trunk. SIP kontakt obsahuje IP a ta je v certifikátu. První pokus s názvem v <code>/etc/hosts</code> selhal při SIP DNS překladu. Pevné adresy s odpovídajícím IP SAN problém vyřešily.</li>
+<li><strong>Média</strong> mají <code>media_encryption=sdes</code>, zákaz fallbacku a <code>direct_media=no</code>. Tím jsou obě PBX v mediální cestě. <code>rtp.conf</code> omezuje výběr portů na UDP rozsah 10000–10100.</li>
+<li><strong>Dialplan</strong> A směruje 2001 na B a B směruje 1001 na A. Kontext <code>from-trunk</code> zvedne lokální linku a vrací zvuk přes Echo. Kontext <code>lab-source</code> spouští Milliwatt a ukončí test po deseti sekundách.</li>
+</ul>
+<h2 id="over-hovor-zachyt-media-a-zhodnot-vysledek">7. Ověř hovor, zachyť média a zhodnoť výsledek</h2>
+<p>Na obou stranách otevři <code>sudo asterisk -rvvv</code>. Na příjemci spusť <code>pjsip set logger on</code>. Na A spusť <code>channel originate Local/2001@lab-out/n extension tone@lab-source</code>. Pro opačný směr na B spusť <code>channel originate Local/1001@lab-out/n extension tone@lab-source</code>. Zapnutý logger po testu vypni příkazem <code>pjsip set logger off</code>.</p>
+<p>Pro PCAP na A použij třetí SSH záložku. Začni zachytávat před novým TLS spojením:</p>
+<pre><code class="language-bash">sudo tcpdump -ni enp0s8 -s 0 -w /tmp/trunk.pcap \
+  'host 192.168.56.12 and (tcp port 5061 or udp portrange 10000-10100)'
+</code></pre>
+<p>Po hovoru zastav tcpdump. Pro kopii na hostitele ve VM spusť <code>sudo install -m 600 -o labadmin /tmp/trunk.pcap ~/trunk.pcap</code>. Na hostiteli spusť <code>scp -P 2221 labadmin@127.0.0.1:trunk.pcap .</code>. Ve Wiresharku hledej TLS filtrem <code>tcp.port == 5061 &amp;&amp; tls</code> a média filtrem <code>udp &amp;&amp; ip.addr == 192.168.56.11 &amp;&amp; ip.addr == 192.168.56.12</code>.</p>
+<p>Spoj dohromady tři důkazy. SIP sekvence INVITE, 200 OK a ACK dokládá sestavení hovoru. TLS handshake a aplikační data na TCP 5061 dokládají chráněnou signalizaci. SDP s RTP/SAVP a a=crypto v nabídce i odpovědi dokládá vyjednání SRTP a obousměrné UDP pakety dokládají tok médií. Ve sdílených výpisech začerni klíč za <code>inline:</code>.</p>
+<p>Záporné testy jsou v <code>verify-rejections.sh</code>. Obsahují pokusy OpenSSL s platným certifikátem, bez klientského certifikátu a s cizí CA. Pro ruční zkoušku RTP zkopíruj konfiguraci A jako zálohu, nastav na A <code>media_encryption=no</code> a načti PJSIP. Hovor má dostat SIP 488 od B. Obnov soubor A, znovu načti PJSIP a ověř funkční hovor. Naměřené výstupy najdeš v <code>evidence/</code>.</p>
+<h2 id="kdyz-se-neco-pokazi">Když se něco pokazí</h2>
+<table>
+<thead>
+<tr>
+<th>Příznak</th>
+<th>První kontrola</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SSH odmítne spojení</td>
+<td>Běží správná VM, její SSH server a odpovídá NAT pravidlo host portu?</td>
+</tr>
+<tr>
+<td>Instalace balíčků selhává na DNS</td>
+<td>Ověř na NAT adaptéru adresu a výchozí trasu. Při původním nasazení bylo na A nutné opravit nastavení NAT adaptéru.</td>
+</tr>
+<tr>
+<td>Asterisk nemá TLS transport</td>
+<td>Zkontroluj host-only IP, práva ke klíči a <code>sudo journalctl -u mkzo2-asterisk -n 40</code>.</td>
+</tr>
+<tr>
+<td>Hovor se nedostane k protistraně</td>
+<td>Zkontroluj statický kontakt, dosažitelnost druhé IP, SAN a mapování identify.</td>
+</tr>
+<tr>
+<td>Hovor má SIP 488</td>
+<td>Porovnej nabídku SDP, povinné SRTP a podporované kodeky obou stran.</td>
+</tr>
+</tbody>
+</table>
+
+</main>
+</body>
+</html>
