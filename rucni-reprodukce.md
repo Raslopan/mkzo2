@@ -124,7 +124,7 @@ Po hovoru zastavit tcpdump. Pro kopii na hostitele ve VM spustit `sudo install -
 
 Výsledné ověření má tři části. SIP sekvence INVITE, 200 OK a ACK dokládá sestavení hovoru. TLS handshake a aplikační data na TCP 5061 dokládají chráněnou signalizaci. SDP s RTP/SAVP a a=crypto v nabídce i odpovědi dokládá vyjednání SRTP a obousměrné UDP pakety dokládají tok médií. Ve sdílených výpisech začernit klíč za `inline:`.
 
-Záporné testy jsou v `verify-rejections.sh`. Obsahují pokusy OpenSSL s platným certifikátem, bez klientského certifikátu a s cizí CA. Pro ruční zkoušku RTP zkopírovat konfiguraci A jako zálohu, nastavit na A `media_encryption=no` a načíst PJSIP. Hovor má dostat SIP 488 od B. Obnovit soubor A, znovu načíst PJSIP a ověřit funkční hovor. Výsledky jsou v `evidence/`.
+Záporné testy jsou v `verify-rejections.sh`. Obsahují pokusy OpenSSL s platným certifikátem, bez klientského certifikátu a s cizí CA. Pro ruční zkoušku RTP zkopírovat konfiguraci A jako zálohu, nastavit na A `media_encryption=no` a načíst PJSIP. Hovor má dostat SIP 488 od B. Obnovit soubor A, znovu načíst PJSIP a ověřit funkční hovor. Výsledky jsou na [projektovém webu](https://homel.vsb.cz/~luz0033/mkzo2/#vysledky).
 
 ## Diagnostika
 

@@ -1,6 +1,5 @@
 .virtualbox/
 keys/
-/web/.git/
-/web/.openai/
-evidence/*.pcap
-evidence/*.pcapng
+/web/
+/evidence/
+/assignment.txt
