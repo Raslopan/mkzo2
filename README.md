@@ -1,8 +1,11 @@
 # Secure SIP Trunk between Asterisk PBXs using TLS and SRTP
 
-Dokumentaci otevři v `web/dist/index.html`. Desetiminutový scénář pro dva řečníky je v [prezentace.md](prezentace.md). Podrobný postup od vytvoření VM po měření je v [rucni-reprodukce.md](rucni-reprodukce.md).
+Laboratorní spojení dvou ústředen Asterisk 22.12.0. SIP signalizace používá vzájemně ověřované TLS 1.2 a média povinné SRTP se SDES.
 
-Sedm slidů je v [prezentaci v ChatGPT Spaces](page://page_1ce9581cdaf48191952359fc743a4214). Přístup k ní se spravuje samostatně.
+- `pbx-a/` a `pbx-b/` obsahují konfiguraci PJSIP, dialplan a rozsah portů médií.
+- Skripty v kořeni projektu vytvářejí VM a certifikáty, instalují Asterisk a ověřují trunk.
+- [Ruční reprodukce](rucni-reprodukce.md) popisuje sestavení a konfiguraci labu krok za krokem.
+- `evidence/` obsahuje záznamy PCAP a začerněné výpisy testů. Statická dokumentace je v `web/dist/index.html`.
 
 ## Spuštění ve VirtualBoxu
 
@@ -55,5 +58,3 @@ Z hostitele můžeš spustit `bash provision-vms.sh a reject`. Skript ověří T
 ## Záznamy z ověření
 
 Adresář `evidence/` obsahuje dva zachycené hovory ze skutečného měření 1. prosince 2026, začerněné SIP výpisy a výsledky záporných testů. A → B přenesl 500 paketů v každém směru. B → A přenesl 496 v každém směru. Nabídka obyčejného RTP dostala SIP 488 a hovor po návratu k SRTP prošel. Popis a výpisy jsou také na projektovém webu.
-
-Před odevzdáním doplň na web skutečný podíl obou autorů. Obhajoba trvá 10 minut. Dodaný e-mail uvádí 13. týden, původní zadání uvádí 14. cvičení. Termín si potvrďte u vyučujícího.

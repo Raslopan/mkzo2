@@ -5,56 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zabezpečený SIP trunk mezi Asterisk PBX</title>
 <link rel="stylesheet" href="style.css">
-<script src="preview.js" defer></script>
 </head>
 <body>
 <header id="uvod">
-<nav aria-label="Obsah"><a href="#uvod">Úvod</a><a href="#problematika">Problematika</a><a href="#topologie">Topologie</a><a href="#nasazeni">Konfigurace</a><a href="#ukazka">Ukázka</a><a href="#vysledky">Zhodnocení</a><a href="#zaver">Závěr</a></nav>
+<nav aria-label="Obsah"><a href="#uvod">Úvod</a><a href="#topologie">Topologie</a><a href="#nasazeni">Konfigurace</a><a href="#ukazka">Ukázka</a><a href="#vysledky">Zhodnocení</a><a href="#zaver">Závěr</a></nav>
 <h1>Secure SIP Trunk between Asterisk PBXs using TLS and SRTP</h1>
 <p>Jan Luzar a Pavel Mynář</p>
 <p>Dvě ústředny Asterisk propojené statickým trunkem. Vzájemně ověřované TLS chrání SIP signalizaci. SRTP chrání audio mezi ústřednami.</p>
 <p>Cílem bylo spojit testovací linky na dvou samostatných ústřednách a ověřit, že trunk přenese hovor v obou směrech a odmítne nabídku médií bez SRTP.</p>
 </header>
 <main>
-<section id="problematika">
-<h2>Problematika</h2>
-<p>SIP řídí navázání a ukončení hovoru. SDP uvnitř SIP zpráv popisuje kodeky, adresy a parametry médií. Bez TLS by na trase bylo možné číst signalizaci včetně SDP. Běžné RTP přenáší audio bez šifrování mediálního obsahu.</p>
-<p>TLS chrání signalizaci a při vzájemném ověření obě strany předkládají certifikát. SRTP poskytuje důvěrnost, integritu a ochranu proti opakování mediálních paketů. V tomto labu přenáší SDES klíče SRTP uvnitř SDP chráněného TLS. DTLS-SRTP vyjednává klíče na cestě médií pomocí DTLS.</p>
-</section>
 <section id="topologie">
 <h2>Návrh testovací topologie</h2>
-<table>
-<thead><tr><th>Ústředna</th><th>Název hostitele</th><th>IP adresa</th><th>Linka</th></tr></thead>
-<tbody>
-<tr><th scope="row">PBX A</th><td>pbx-a.lab</td><td>192.168.56.11</td><td>1001</td></tr>
-<tr><th scope="row">PBX B</th><td>pbx-b.lab</td><td>192.168.56.12</td><td>2001</td></tr>
-</tbody>
-</table>
+<figure class="network">
+<figcaption>Hostitelský počítač s VirtualBoxem</figcaption>
+<div class="network-ca"><strong>Laboratorní CA</strong><br>Podpis certifikátů pro PBX A a PBX B</div>
+<div class="network-grid">
+<div class="network-pbx network-a"><strong>PBX A</strong><br>pbx-a.lab<br>192.168.56.11<br>Debian 13, Asterisk 22<br>Linka 1001</div>
+<div class="network-links">
+<div><strong>SIP přes TLS 1.2</strong><span class="network-arrow" aria-label="obousměrně">⟷</span>TCP 5061</div>
+<div><strong>Zvuk přes SRTP</strong><span class="network-arrow" aria-label="obousměrně">⟷</span>UDP 10000–10100</div>
+</div>
+<div class="network-pbx network-b"><strong>PBX B</strong><br>pbx-b.lab<br>192.168.56.12<br>Debian 13, Asterisk 22<br>Linka 2001</div>
+</div>
+<p>Host-only síť <code>192.168.56.0/24</code></p>
+</figure>
 <p>Obě VM mají síť NAT pro instalaci balíčků a adaptér VirtualBox Host-Only pro trunk. Na privátní síti je signalizace na TCP 5061. UDP porty médií přiděluje Asterisk z rozsahu 10000–10100. Hovory generuje přímo Asterisk a vzdálená linka vrací audio aplikací Echo.</p>
-<p>SSH z hostitele vede přes port 2221 pro A a 2222 pro B. Přesměrování poslouchají na <code>127.0.0.1</code>. TLS trunk běží na samostatném host-only rozhraní každé VM.</p>
 </section>
 <section id="nasazeni">
 <h2>Nasazení a konfigurace</h2>
 <p>Ve VirtualBoxu jsme vytvořili dvě virtuálky s Debianem 13 a na obou sestavili Asterisk s PJSIP a libsrtp. Založili jsme vlastní laboratorní certifikační autoritu a každé ústředně vystavili její vlastní certifikát. TLS jsme nastavili tak, aby se ústředny vzájemně ověřovaly.</p>
 <p>Pro trunk jsme nastavili statické kontakty s pevnou IP protistrany. Stejnou adresu jsme uvedli v SAN certifikátu, protože SIP resolver v našem sestavení nepřekládal laboratorní jména z <code>/etc/hosts</code>. Pomocí <code>identify</code> jsme příchozí provoz z IP protistrany přiřadili ke správnému endpointu.</p>
 <p>V dialplanu jsme na každé ústředně vyhradili jednu testovací linku. Na trunku jsme vyžadovali SRTP přes SDES, vypnuli přechod na nešifrovaná média a nechali audio procházet přes obě ústředny.</p>
-<details><summary>Klíčová nastavení na PBX A</summary>
-<pre><code>bind=192.168.56.11:5061
-verify_server=yes
+<h3>Vzájemné ověření přes TLS</h3>
+<pre><code>verify_server=yes
 verify_client=yes
-require_client_cert=yes
-contact=sip:192.168.56.12:5061\;transport=tls
-media_encryption=sdes
+require_client_cert=yes</code></pre>
+<h3>Povinné šifrování médií</h3>
+<pre><code>media_encryption=sdes
 media_encryption_optimistic=no
 direct_media=no</code></pre>
-<p>Jde o výřez z několika sekcí. Úplná konfigurace je v přiložených souborech.</p>
-</details>
-<div class="downloads">
-<p><b>PBX A</b> <a href="source/pbx-a/pjsip.conf">pjsip.conf</a> <a href="source/pbx-a/extensions.conf">extensions.conf</a> <a href="source/pbx-a/rtp.conf">rtp.conf</a></p>
-<p><b>PBX B</b> <a href="source/pbx-b/pjsip.conf">pjsip.conf</a> <a href="source/pbx-b/extensions.conf">extensions.conf</a> <a href="source/pbx-b/rtp.conf">rtp.conf</a></p>
-<p><b>Skripty</b> <a href="source/create-vms.ps1">VirtualBox</a> <a href="source/install-asterisk.sh">Sestavení Asterisku</a> <a href="source/make-certs.sh">Certifikáty</a> <a href="source/deploy-guest.sh">Nasazení</a> <a href="source/provision-vms.sh">Provisioning přes SSH</a> <a href="source/verify-call.sh">Test hovoru</a> <a href="source/verify-rejections.sh">Záporné testy</a> <a href="source/logger.conf">Logger</a></p>
-</div>
-<p><a href="reprodukce.html">Ruční reprodukce od vytvoření VM po měření</a></p>
 </section>
 <section id="ukazka">
 <h2>Praktická ukázka</h2>
@@ -78,7 +68,7 @@ a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
 SIP/2.0 200 OK
 m=audio 10026 RTP/SAVP 0 101
 a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]</code></pre>
-<p><a href="evidence/a-to-b-checks.txt" data-preview>Začerněný výpis hovoru A → B</a></p>
+<p>Odpověď <code>200 OK</code> potvrzuje přijetí hovoru. <code>RTP/SAVP</code> a <code>a=crypto</code> jsou v nabídce i odpovědi a dokládají vyjednání SRTP.</p>
 </section>
 <section id="vysledky">
 <h2>Zhodnocení</h2>
@@ -95,20 +85,117 @@ a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]</code></pre>
 <tr><th>Nabídka RTP</th><td>PBX B odmítne média bez SRTP</td><td>Odmítnuto, <code>488 Not Acceptable Here</code></td></tr>
 </tbody>
 </table>
-<div class="downloads"><p><b>Výpisy z měření</b> <a href="evidence/a-to-b-checks.txt">A → B</a> <a href="evidence/b-to-a-checks.txt">B → A</a> <a href="evidence/rejection-checks.txt">Záporné testy a obnova</a></p></div>
+<h3>Výpisy z měření</h3>
+<details><summary>Hovor A → B</summary>
+<pre><code>Asterisk 22.12.0
+
+Transport:  &lt;TransportId........&gt;  &lt;Type&gt;  &lt;cos&gt;  &lt;tos&gt;  &lt;BindAddress....................&gt;
+==========================================================================================
+
+Transport:  trunk-tls                 tls      0      0  192.168.56.11:5061
+
+Objects found: 1
+
+Module                         Description                              Use Count  Status      Support Level
+res_srtp.so                    Secure RTP (SRTP)                        0          Running              core
+1 modules loaded
+Channel                                                          Location                         State   Application(Data)
+Local/2001@lab-out-00000000;2                                    2001@lab-out:1                   Up      Dial(PJSIP/2001@trunk-b,10)
+Local/2001@lab-out-00000000;1                                    tone@lab-source:3                Up      Milliwatt()
+PJSIP/trunk-b-00000000                                           (None)                           Up      AppDial((Outgoing Line))
+3 active channels
+2 active calls
+2 calls processed
+m=audio 10082 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+SIP/2.0 200 OK
+m=audio 10026 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+SIP/2.0 200 OK
+UDP from peer: 500
+UDP to peer: 500</code></pre>
+</details>
+<details><summary>Hovor B → A</summary>
+<pre><code>Asterisk 22.12.0
+
+Transport:  &lt;TransportId........&gt;  &lt;Type&gt;  &lt;cos&gt;  &lt;tos&gt;  &lt;BindAddress....................&gt;
+==========================================================================================
+
+Transport:  trunk-tls                 tls      0      0  192.168.56.12:5061
+
+Objects found: 1
+
+Module                         Description                              Use Count  Status      Support Level
+res_srtp.so                    Secure RTP (SRTP)                        0          Running              core
+1 modules loaded
+Channel                                                          Location                         State   Application(Data)
+Local/1001@lab-out-00000000;1                                    tone@lab-source:3                Up      Milliwatt()
+Local/1001@lab-out-00000000;2                                    1001@lab-out:1                   Up      Dial(PJSIP/1001@trunk-a,10)
+PJSIP/trunk-a-00000000                                           (None)                           Up      AppDial((Outgoing Line))
+3 active channels
+2 active calls
+2 calls processed
+m=audio 10014 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+SIP/2.0 200 OK
+m=audio 10074 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+SIP/2.0 200 OK
+UDP from peer: 496
+UDP to peer: 496</code></pre>
+</details>
+<details><summary>Záporné testy a obnova</summary>
+<pre><code>Protocol version: TLSv1.2
+Verification: OK
+40B7AC58DD7F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+4077CC9DBA7F0000:error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124:
+Module &#x27;res_pjsip.so&#x27; reloaded successfully.
+Module &#x27;res_pjsip_authenticator_digest.so&#x27; reloaded successfully.
+Module &#x27;res_pjsip_endpoint_identifier_ip.so&#x27; reloaded successfully.
+Module &#x27;res_pjsip_mwi.so&#x27; reloaded successfully.
+Module &#x27;res_pjsip_notify.so&#x27; reloaded successfully.
+Module &#x27;res_pjsip_outbound_publish.so&#x27; reloaded successfully.
+Module &#x27;res_pjsip_publish_asterisk.so&#x27; reloaded successfully.
+Module &#x27;res_pjsip_outbound_registration.so&#x27; reloaded successfully.
+m=audio 10078 RTP/AVP 0 101
+SIP/2.0 488 Not Acceptable Here
+Asterisk 22.12.0
+
+Transport:  &lt;TransportId........&gt;  &lt;Type&gt;  &lt;cos&gt;  &lt;tos&gt;  &lt;BindAddress....................&gt;
+==========================================================================================
+
+Transport:  trunk-tls                 tls      0      0  192.168.56.11:5061
+
+Objects found: 1
+
+Module                         Description                              Use Count  Status      Support Level
+res_srtp.so                    Secure RTP (SRTP)                        0          Running              core
+1 modules loaded
+Channel                                                          Location                         State   Application(Data)
+Local/2001@lab-out-00000000;2                                    2001@lab-out:1                   Up      Dial(PJSIP/2001@trunk-b,10)
+Local/2001@lab-out-00000000;1                                    tone@lab-source:3                Up      Milliwatt()
+PJSIP/trunk-b-00000000                                           (None)                           Up      AppDial((Outgoing Line))
+3 active channels
+2 active calls
+2 calls processed
+m=audio 10040 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+SIP/2.0 200 OK
+m=audio 10050 RTP/SAVP 0 101
+a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:[REDACTED]
+SIP/2.0 200 OK
+UDP from peer: 500
+UDP to peer: 500</code></pre>
+</details>
 <p>Výpis SDP dokládá vyjednání SRTP. Souběžný UDP tok dokládá přenos v obou směrech. Počty paketů patří konkrétním testovacím hovorům. Záznamy PCAP pro Wireshark jsou v adresáři <code>evidence/</code> v projektové složce.</p>
 </section>
 <section id="zaver">
 <h2>Závěr</h2>
 <p>Trunk přenesl oba testovací hovory přes TLS a SRTP. PBX B odmítla nabídku obyčejného RTP. Po obnově konfigurace další chráněný hovor A → B prošel. Ochrana a výsledky platí pro testovaný úsek mezi dvěma ústřednami.</p>
 </section>
+<section id="zdrojove-soubory">
+<h2>Zdrojové soubory</h2>
+<p><a href="mkzo2-zdrojaky.zip" download>Stáhnout skripty a konfigurace (ZIP)</a> · <a href="https://github.com/Raslopan/mkzo2">Repozitář na GitHubu</a></p>
+</section>
 </main>
-<dialog id="file-preview" aria-labelledby="preview-title">
-<div class="preview-header">
-<h2 id="preview-title">Náhled souboru</h2>
-<a id="preview-download" download>Stáhnout</a>
-<form method="dialog"><button>Zavřít</button></form>
-</div>
-<pre id="preview-content" tabindex="0"></pre>
-</dialog>
 </body></html>
