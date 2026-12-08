@@ -3,23 +3,19 @@
 Laboratorní spojení dvou ústředen Asterisk 22.12.0. SIP signalizace používá vzájemně ověřované TLS 1.2 a média povinné SRTP se SDES.
 
 - `pbx-a/` a `pbx-b/` obsahují konfiguraci PJSIP, dialplan a rozsah portů médií.
-- Skripty v kořeni projektu vytvářejí VM a certifikáty, instalují Asterisk a ověřují trunk.
+- Skripty v kořeni projektu vystavují certifikáty, instalují Asterisk a ověřují trunk.
 - [Ruční reprodukce](rucni-reprodukce.md) popisuje sestavení a konfiguraci labu krok za krokem.
 - [Dokumentace a výsledky testů na Homelu](https://homel.vsb.cz/~luz0033/mkzo2/).
 
 ## Spuštění ve VirtualBoxu
 
-1. Na Windows použij PowerShell 7, VirtualBox, Git for Windows a Debian 13.4 amd64 netinst ISO v adresáři Downloads. Příkaz `pwsh -File ./create-vms.ps1` vytvoří dvě nové VM a spustí instalátor. Skript předpokládá existující VirtualBox Host-Only Ethernet Adapter s adresou 192.168.56.1/24. Pokud VM už existují, otevři je rovnou v VirtualBox Manageru.
-2. VM mají NAT na prvním adaptéru a Host-Only na druhém. SSH se překládá pouze na localhost. PBX A používá `127.0.0.1:2221` a PBX B `127.0.0.1:2222`. Účet je `labadmin`. Náhodné heslo je lokálně v `.virtualbox/guest-password.txt`. Po nasazení je změň.
-3. V Git Bash spusť `bash make-certs.sh`. Skript ověří oba certifikáty v roli TLS serveru i klienta, včetně jména a IP adresy v SAN. Klíč CA zůstává na hostiteli v adresáři `keys/`. Statický SIP kontakt používá IP z certifikátu, takže SIP volání nemusí překládat laboratorní názvy přes DNS.
-4. V Git Bash spusť `bash provision-vms.sh a` a `bash provision-vms.sh b`. Provisioning zkopíruje konfigurace a certifikát příslušné PBX, sestaví Asterisk 22.12.0 a spustí službu. První sestavení může trvat několik minut. Pokud se nelze přihlásit přes SSH, zkontroluj konzoli VM. V Debianu musí běžet `openssh-server` a uživatel musí mít přístup k `sudo`.
-5. Skript používá pro Host-Only rozhraní `enp0s8`. Pokud se rozhraní jmenuje jinak, zjisti jméno přes `ip -br link` a spusť v příslušné VM `sudo bash ~/mkzo2/deploy-guest.sh a JMÉNO_ROZHRANÍ`, případně s `b`. Stav ověř přes `systemctl status mkzo2-asterisk`.
+Obě virtuálky s Debianem 13 se vytvoří a nastaví ručně podle [postupu reprodukce](rucni-reprodukce.md). Každá má NAT pro přístup k balíčkům a druhý adaptér ve společné host-only síti. Na host-only adaptéru se v Debianu nastaví pevná adresa 192.168.56.11/24 pro A a 192.168.56.12/24 pro B.
 
-Případné ruční nasazení používá stejné soubory. V domovském adresáři uživatele ve VM připrav `mkzo2/install-asterisk.sh`, `mkzo2/deploy-guest.sh`, `mkzo2/logger.conf`, podadresář `mkzo2/pbx-a` nebo `mkzo2/pbx-b` a odpovídající složku `mkzo2/keys/a` nebo `mkzo2/keys/b` se třemi soubory `ca.crt`, `pbx.crt`, `pbx.key`. Z adresáře `~/mkzo2` spusť `sudo bash install-asterisk.sh` a `sudo bash deploy-guest.sh a` nebo `sudo bash deploy-guest.sh b`.
+Návod pokrývá také sestavení Asterisku, vystavení certifikátů, přenos konfigurace a spuštění služby. Skripty `install-asterisk.sh` a `deploy-guest.sh` lze použít uvnitř již připravené VM.
 
 ## Ověření hovoru
 
-Z hostitele můžeš spustit `bash provision-vms.sh a verify` a `bash provision-vms.sh b verify`. Každý běh restartuje volající laboratorní PBX, zachytí testovací hovor a vypíše výsledky. Výpis a zachycený provoz zůstanou v dočasném adresáři ve VM, jehož cestu skript vypíše.
+Při automatickém ověření lze v Debianu spustit `sudo bash verify-call.sh a` na PBX A a `sudo bash verify-call.sh b` na PBX B. Každý běh restartuje volající laboratorní PBX, zachytí testovací hovor a vypíše výsledky. Výstupy zůstanou v dočasném adresáři uvedeném ve výpisu.
 
 V obou VM ověř `asterisk -V`. Přes `sudo asterisk -rvv` otevři CLI a zadej `pjsip show transports`, `pjsip show endpoints` a `module show like res_srtp`.
 
@@ -50,7 +46,7 @@ V CLI na A zapni `pjsip set logger on`, proveď jeden hovor, pak logger vypni po
 
 ### Záporné testy a obnova
 
-Z hostitele můžeš spustit `bash provision-vms.sh a reject`. Skript ověří TLS spojení s platným certifikátem, odmítnutí klienta bez certifikátu a ověření proti cizí CA. Pak pošle z PBX A nabídku obyčejného RTP, obnoví nastavení a zopakuje chráněný hovor.
+Na PBX A lze spustit `sudo bash verify-rejections.sh`. Oba testovací skripty musí být ve stejném adresáři. Skript ověří TLS spojení s platným certifikátem, odmítnutí klienta bez certifikátu a ověření proti cizí CA. Pak pošle z PBX A nabídku obyčejného RTP, obnoví nastavení a zopakuje chráněný hovor.
 
 - **Cizí CA.** Na A si vytvoř kopii `/etc/asterisk/pjsip.conf`. Vytvoř dočasný důvěryhodný soubor obsahující pouze jinou laboratorní CA a nastav na něj na A `ca_list_file`. Restartuj A a vyvolej A → B. TLS musí selhat při ověření certifikátu B. Obnov původní konfiguraci a restartuj A.
 - **RTP místo SRTP.** Na A změň pouze `media_encryption=sdes` na `media_encryption=no` a spusť `sudo asterisk -rx 'pjsip reload'`. Zkus A → B. B musí odmítnout nabídku bez SRTP. Obnov konfiguraci A, znovu načti PJSIP a ověř úspěšný hovor.

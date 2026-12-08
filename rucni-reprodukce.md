@@ -1,6 +1,6 @@
 # Ruční reprodukce labu od nuly
 
-Tento návod reprodukuje nasazenou konfiguraci Asterisk 22.12.0 na Debianu 13. Při původním nasazení se VM vytvořily pomocí VirtualBox CLI, konfigurace se přenesla přes SSH a Asterisk sestavil ze zdroje. Následující postup ukazuje stejné kroky ručně. Pokud už původní dvojice běží, při zkoušce se stejnými porty a adresami je nutné ji vypnout.
+Tento návod reprodukuje nasazenou konfiguraci Asterisk 22.12.0 na Debianu 13. Postup zahrnuje ruční vytvoření a nastavení obou VM ve VirtualBoxu, sestavení Asterisku ze zdroje a přenos konfigurace. Pokud už původní dvojice běží, při zkoušce se stejnými porty a adresami je nutné ji vypnout.
 
 ## 1. Vytvoření VM ve VirtualBoxu
 

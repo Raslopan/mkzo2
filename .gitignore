@@ -3,3 +3,5 @@ keys/
 /web/
 /evidence/
 /assignment.txt
+/create-vms.ps1
+/provision-vms.sh
